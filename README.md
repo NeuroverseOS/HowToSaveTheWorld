@@ -33,6 +33,18 @@ Built on **NeuroVerse OS** — the first intercognitive operating system for hum
 
 ---
 
+## 💬 Play It in Claude: No Setup
+
+The whole course also runs as a **Claude skill**. Download
+[`how-to-save-the-world.zip`](https://github.com/NeuroverseOS/HowToSaveTheWorld/raw/main/skills/how-to-save-the-world.zip),
+upload it under **Settings → Capabilities → Skills** in Claude (or copy the
+folder into `~/.claude/skills/` for Claude Code), and say **"start How to Save
+the World."** Echelon runs each mission stage by stage, and your progress lives
+in a dossier you keep. Details, and an honest note on how its governance differs
+from the app's: [`skills/README.md`](./skills/README.md).
+
+---
+
 ## 🧠 What Is How to Save the World?
 
 How to Save the World is a **decentralized leadership training program** that combines:
@@ -150,6 +162,7 @@ This work is given freely. If it fuels yours, fuel it back — every contributio
 - [Governing the Machine That Teaches](./docs/KERNEL_ESSAY.md) — The essay: hold an AI tutor to the same standards as a great human facilitator, and make those standards structural via the Eight-Box Kernel (includes CLO/leadership and plain-language versions for sharing)
 - [The Worked Example](./docs/example-curriculum/README.md) — all 96 missions: exactly what the AI is told. Readable on screen ([Design](./docs/example-curriculum/how-to-save-the-world-lessons-design.md) · [Build](./docs/example-curriculum/how-to-save-the-world-lessons-build.md) · [Lead](./docs/example-curriculum/how-to-save-the-world-lessons-lead.md)) or as the source spreadsheet
 - [Claude Skill: Governed Course Builder](./.claude/skills/governed-course-builder/SKILL.md) — a Claude skill that teaches the governed-context-boundary pattern and walks the build pipeline; loads automatically when you use Claude Code in this repo to turn your own material into a governed AI course
+- [Play in Claude (course skill)](./skills/README.md): the full course as a Claude skill, plus [`course-skill/`](./course-skill/README.md) to compile your own course the same way
 - [Architecture](./docs/ARCHITECTURE.md) — What How to Save the World provides vs. NeuroVerse OS
 - [Installation](./docs/INSTALLATION.md) — Setup and deployment guide
 - [Configuration](./docs/CONFIGURATION.md) — Environment variables and settings

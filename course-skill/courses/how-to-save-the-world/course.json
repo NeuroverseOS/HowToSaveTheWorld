@@ -1,0 +1,15 @@
+{
+  "skillName": "how-to-save-the-world",
+  "courseTitle": "How to Save the World",
+  "description": "Run the How to Save the World course in this conversation: 96 missions across Design, Build and Lead, taught one stage at a time by Echelon, an AI field instructor, inside a campaign to keep the arriving machine layer in many hands. Learners practise systems thinking, decentralization and leadership by running each framework against their own real work. Use when someone says \"start How to Save the World\", \"start Mission 1\", wants to continue a mission, pastes a How to Save the World dossier (a block beginning HTSTW-DOSSIER), or asks for a Socratic, step-by-step course on systems thinking, decentralized technology or leadership.",
+  "instructor": "Echelon",
+  "appUrl": "https://howtosavetheworld.info",
+  "contentLicense": "CC BY-NC-SA 4.0",
+  "dossierHeader": "HTSTW-DOSSIER v1",
+  "dossierFilename": "htstw-dossier.md",
+  "worldFields": "slide: <0-100>\nsignal: <0-100>\nsection: <id> · <name>   (the section of the last completed mission, or \"none\")",
+  "lessons": "public/lessons.json",
+  "anomalies": "public/anomalies.json",
+  "anomalyMissions": [6, 18, 33, 52],
+  "licenseFile": "CONTENT_LICENSE.md"
+}

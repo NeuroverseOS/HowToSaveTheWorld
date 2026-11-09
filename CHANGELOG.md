@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **How to Save the World as a Claude skill** (`skills/how-to-save-the-world/`, plus a `.zip` for claude.ai). It runs all 96 missions stage by stage in a Claude conversation, with Echelon's voice, the Slide campaign, anomaly events and a learner-owned dossier. Each mission is split into one file per stage so the runner never has later material in context (governance by instruction; the app remains the enforced version).
+- **`course-skill/` and `npm run build:skill`**, a generic mission-runner template and build script that compiles any course's `lessons.json` into a self-contained skill.
+
+---
+
 ## [1.0.0] - 2025-01-XX
 
 ### 🌌 Initial Release — The Cognition Operating System

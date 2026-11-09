@@ -133,6 +133,14 @@ checks it lists (`npx tsc --noEmit`, `npm run build`, the lesson
 validator, one full manual mission pass). "It renders" is not "it is
 wired correctly."
 
+**Step 6 (optional): ship it as a Claude skill too.**
+Copy `course-skill/courses/how-to-save-the-world/` to a folder for the new
+course, rewrite its `course.json`, `protocol/voice.md` and `protocol/world.md`,
+then run `npx tsx scripts/build-course-skill.ts course-skill/courses/<course> --zip`.
+Learners can then take the course in any Claude conversation, with no app
+needed. See [`course-skill/README.md`](../../../course-skill/README.md),
+including its honest note that a skill governs by instruction, not by code.
+
 For the end-to-end narrative version of this pipeline, including
 self-hosting, see
 [`docs/BUILD_YOUR_OWN_COURSE.md`](../../../docs/BUILD_YOUR_OWN_COURSE.md)
