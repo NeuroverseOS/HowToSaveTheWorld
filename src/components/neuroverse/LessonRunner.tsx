@@ -903,7 +903,9 @@ export function LessonRunner({ lesson, userId, state, onLessonComplete, mode = "
         });
         return;
       }
-      if (resp.status === 401 || resp.status === 403) {
+      // Google reports a bad key as 400 (API_KEY_INVALID), not 401.
+      const badGoogleKey = resp.status === 400 && errLower.includes("api key");
+      if (resp.status === 401 || resp.status === 403 || badGoogleKey) {
         toast({
           title: "Echelon can't reach your AI",
           description:

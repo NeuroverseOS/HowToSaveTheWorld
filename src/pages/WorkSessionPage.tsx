@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send } from "lucide-react";
 import { loadState } from "@/lib/state-engine";
 import { toast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { streamEchelonWithFallback } from "@/lib/echelon-direct";
+import { readEchelonStream } from "@/lib/echelon-stream";
 import type { WorkMode } from "@/lib/work-engine";
 
 export default function WorkSessionPage() {
@@ -48,79 +49,40 @@ export default function WorkSessionPage() {
       const state = loadState();
       if (!state) throw new Error("State not found");
 
-      const aiProvider = localStorage.getItem("neuroverse_ai_provider") || "openai";
-      const apiKey = localStorage.getItem("neuroverse_api_key") || "";
-
-      const response = await supabase.functions.invoke("echelon-chat", {
-        body: {
-          mode: currentMode,
-          messages: [...messages, userMessage],
-          workContext: workContext,
-          userData: {
-            callsign: state.user.vanguard.callsign,
-            userId: state.user.id,
-            language: state.user.language,
-            // The identity the training built — local-first, so Work Mode
-            // sharpens with every mission for anonymous operators too.
-            archetype: state.user.archetype,
-            identity_traits: state.identity?.unlocked_traits ?? [],
-            missions_completed: state.progress.lessons_completed.length,
-          },
-        },
-        headers: {
-          "x-ai-provider": aiProvider,
-          "x-ai-key": apiKey,
+      const response = await streamEchelonWithFallback({
+        mode: currentMode,
+        currentStage: "work",
+        // The canned "context locked" greeting is interface, not conversation.
+        messages: [...messages.slice(1), userMessage],
+        workContext,
+        userData: {
+          callsign: state.user.vanguard.callsign,
+          userId: state.user.id,
+          language: state.user.language,
+          // The identity the training built — local-first, so Work Mode
+          // sharpens with every mission for anonymous operators too.
+          archetype: state.user.archetype,
+          identity_traits: state.identity?.unlocked_traits ?? [],
+          missions_completed: state.progress.lessons_completed.length,
         },
       });
 
-      if (response.error) throw response.error;
-
-      const reader = response.data.getReader();
-      const decoder = new TextDecoder();
-      let assistantMessage = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value);
-        const lines = chunk.split("\n");
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6);
-            if (data === "[DONE]") continue;
-
-            try {
-              const parsed = JSON.parse(data);
-              const content = parsed.choices?.[0]?.delta?.content || "";
-              if (content) {
-                assistantMessage += content;
-                setMessages(prev => {
-                  const newMessages = [...prev];
-                  const lastMsg = newMessages[newMessages.length - 1];
-                  if (lastMsg?.role === "assistant") {
-                    newMessages[newMessages.length - 1] = {
-                      role: "assistant",
-                      content: assistantMessage,
-                    };
-                  } else {
-                    newMessages.push({ role: "assistant", content: assistantMessage });
-                  }
-                  return newMessages;
-                });
-              }
-            } catch (e) {
-              console.error("Parse error:", e);
-            }
-          }
-        }
+      if (!response.ok || !response.body) {
+        const data = await response.json().catch(() => null);
+        const detail = data?.error?.message ?? data?.error;
+        throw new Error(typeof detail === "string" ? detail : `Your AI provider returned an error (HTTP ${response.status}).`);
       }
+
+      const history = [...messages, userMessage];
+      const reply = await readEchelonStream(response.body, (text) =>
+        setMessages([...history, { role: "assistant", content: text }])
+      );
+      if (!reply) throw new Error("Your AI provider sent an empty reply. Try again.");
     } catch (error) {
       console.error("Error:", error);
       toast({
-        title: "Error",
-        description: "Failed to communicate with Echelon",
+        title: "Echelon can't reach your AI",
+        description: error instanceof Error ? error.message : "Failed to communicate with Echelon",
         variant: "destructive",
       });
     } finally {

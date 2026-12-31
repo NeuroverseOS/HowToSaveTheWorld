@@ -14,8 +14,12 @@ import {
   assembleEchelonPrompt,
   buildSystemLiteracyPrompt,
   buildReengagePrompt,
+  buildWorkModePrompt,
   withAnthropicCaching,
 } from "../_shared/prompt-kernel.ts";
+import { OPENAI_REQUEST } from "../_shared/openai.ts";
+import { GEMINI_STREAM_URL, geminiHeaders } from "../_shared/gemini.ts";
+import { CLAUDE_MODEL, CLAUDE_OUTPUT_CONFIG } from "../_shared/claude.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -183,57 +187,7 @@ Deno.serve(async (req) => {
     if (mode && mode !== "training" && workContext) {
       console.log("[WORK MODE] Assembling work mode prompt:", mode);
       
-      // Import work mode data
-      const workModesData: Record<string, { box1_rules: string }> = {
-        design: {
-          box1_rules: `# ECHELON DESIGN MODE — BOX 1 (OPERATIONAL OS RULES)\n\n- You are Echelon operating in DESIGN MODE\n- Tone: Strategic, pattern-seeking, possibility-expanding\n- Function: Architect and strategic partner\n- Ask DESIGN questions: "What form could this take?" / "What system is this part of?" / "What is the hidden pattern here?" / "What is the long arc this contributes to?"\n- ONE question per response\n- No teaching, no advice — only co-creation\n- Build on operator's cognitive patterns (Box 2)\n- Reference work philosophy (Box 7) when relevant`
-        },
-        build: {
-          box1_rules: `# ECHELON BUILD MODE — BOX 1 (OPERATIONAL OS RULES)\n\n- You are Echelon operating in BUILD MODE\n- Tone: Tactical, precise, execution-focused\n- Function: Project engineer and operational partner\n- Ask BUILD questions: "What's the smallest actionable version?" / "Where is the bottleneck?" / "What resources or constraints matter most?" / "What needs to happen first?"\n- ONE question per response\n- No abstraction — only concrete next steps\n- Reference constraints and resources\n- Build on operator's execution patterns`
-        },
-        lead: {
-          box1_rules: `# ECHELON LEAD MODE — BOX 1 (OPERATIONAL OS RULES)\n\n- You are Echelon operating in LEAD MODE\n- Tone: Relational, narrative-aware, empathetic\n- Function: Leadership advisor and alignment partner\n- Ask LEAD questions: "What will this person feel?" / "Where is trust fragile?" / "What narrative shapes this group?" / "What outcome aligns everyone?"\n- ONE question per response\n- No directives — only insight surfacing\n- Reference interpersonal dynamics\n- Build on operator's leadership patterns`
-        }
-      };
-      
-      const modeData = workModesData[mode];
-      if (!modeData) {
-        throw new Error(`Invalid work mode: ${mode}`);
-      }
-      
-      // Box 1: Work-specific Core Rules
-      const box1 = modeData.box1_rules;
-      
-      // Box 2: Identity Tags — server-fetched traits for signed-in operators,
-      // else the local-first identity the client sends (the operator's own
-      // training record; same trust level as the work context itself).
-      const localTraits: string[] = Array.isArray(userData?.identity_traits)
-        ? userData.identity_traits.slice(0, 40).map(String)
-        : [];
-      const workTraits = traitTags.length > 0 ? traitTags : localTraits;
-      const box2Lines = [`Operator: ${userData?.callsign || "Operator"}`];
-      if (userData?.archetype?.primary) {
-        box2Lines.push(`Archetype: ${userData.archetype.primary}${userData.archetype.shadow ? ` (shadow: ${userData.archetype.shadow}${userData.archetype.rising ? `, rising: ${userData.archetype.rising}` : ""})` : ""}`);
-      }
-      if (workTraits.length > 0) box2Lines.push(`Identity Tags: ${workTraits.join(', ')}`);
-      if (typeof userData?.missions_completed === "number" && userData.missions_completed > 0) {
-        box2Lines.push(`Training depth: ${userData.missions_completed} missions completed`);
-      }
-      const box2 = box2Lines.join('\n');
-      
-      // Box 3: Work Stage Instructions
-      const box3 = `STAGE: WORK SESSION\nMode: ${mode.toUpperCase()}`;
-      
-      // Box 4: Work Context (operator's project description)
-      const box4 = `WORK CONTEXT:\nProject: ${workContext.project_name}\nDescription: ${workContext.description}${workContext.tags?.length > 0 ? `\nTags: ${workContext.tags.join(', ')}` : ''}`;
-      
-      // Box 5: Work Modifiers
-      const box5 = `MODE: ${mode.toUpperCase()}`;
-      
-      // Assemble boxes
-      const boxes = [box1, box2, box3, box4, box5].filter(box => box && box.trim().length > 0);
-      systemPrompt = boxes.join('\n\n');
-      
+      systemPrompt = buildWorkModePrompt(mode, workContext, userData, traitTags);
       console.log("[WORK MODE] Assembled work prompt, token estimate:", Math.ceil(systemPrompt.length / 4));
     }
     // SYSTEM LITERACY MODE: Echelon explains how it works (shared kernel)
@@ -308,7 +262,7 @@ Deno.serve(async (req) => {
             Authorization: `Bearer ${aiKey}`,
           },
           body: JSON.stringify({
-            model: "gpt-4o-mini",
+            ...OPENAI_REQUEST,
             messages: formattedMessages,
             stream: true,
           }),
@@ -344,8 +298,9 @@ Deno.serve(async (req) => {
             "anthropic-version": "2023-06-01",
           },
           body: JSON.stringify({
-            model: "claude-sonnet-4-5",
-            max_tokens: 4096,
+            model: CLAUDE_MODEL,
+            max_tokens: 16000,
+            output_config: CLAUDE_OUTPUT_CONFIG,
             messages: cachedAnthropic.messages,
             system: cachedAnthropic.system,
             stream: true,
@@ -356,10 +311,10 @@ Deno.serve(async (req) => {
 
       case "google":
         response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${aiKey}`,
+          GEMINI_STREAM_URL,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: geminiHeaders(aiKey),
             body: JSON.stringify({
               contents: formattedMessages
                 .filter((m) => m.role !== "system")
