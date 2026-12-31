@@ -22,11 +22,17 @@ import {
   assembleEchelonPrompt,
   buildSystemLiteracyPrompt,
   buildReengagePrompt,
+  buildWorkModePrompt,
   withAnthropicCaching,
 } from "../../supabase/functions/_shared/prompt-kernel.ts";
+import { OPENAI_REQUEST } from "../../supabase/functions/_shared/openai.ts";
 import { GEMINI_STREAM_URL, geminiHeaders } from "../../supabase/functions/_shared/gemini.ts";
 import { CLAUDE_MODEL, CLAUDE_OUTPUT_CONFIG } from "../../supabase/functions/_shared/claude.ts";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  supabase,
+  getEdgeFunctionUrl,
+  ACTIVE_SUPABASE_PUBLISHABLE_KEY,
+} from "@/integrations/supabase/client";
 import { loadOperatorAIConfig, type OperatorAIConfig } from "./operator-ai";
 
 /** The chat request body LessonRunner already builds — shape unchanged. */
@@ -38,11 +44,15 @@ export interface EchelonChatBody {
     callsign?: string;
     archetype?: { primary?: string | null; shadow?: string | null; rising?: string | null };
     language?: { code: string; name: string };
+    identity_traits?: string[];
+    missions_completed?: number;
   };
   currentStage: string;
   orientationPhase?: string;
   operatorRequest?: string;
   mode?: string;
+  /** Work Mode (Design / Build / Lead): the operator's project. */
+  workContext?: { project_name: string; description: string; tags?: string[] };
   system_literacy_context?: string;
   paused_mission?: { lessonId: number; stage: string } | null;
   world?: { context: string } | null;
@@ -57,7 +67,7 @@ export interface EchelonChatBody {
 export async function buildDirectEchelonPrompt(body: EchelonChatBody): Promise<string> {
   const {
     lesson, userData, currentStage, orientationPhase,
-    operatorRequest, mode, system_literacy_context, paused_mission, world,
+    operatorRequest, mode, workContext, system_literacy_context, paused_mission, world,
   } = body;
 
   const visibilityRules = getVisibilityRules(currentStage);
@@ -125,7 +135,9 @@ export async function buildDirectEchelonPrompt(body: EchelonChatBody): Promise<s
 
   let systemPrompt: string;
 
-  if (mode === "system_literacy" && system_literacy_context) {
+  if (mode && mode !== "training" && workContext) {
+    systemPrompt = buildWorkModePrompt(mode, workContext, userData, traitTags);
+  } else if (mode === "system_literacy" && system_literacy_context) {
     systemPrompt = buildSystemLiteracyPrompt(
       userData?.callsign || "Operator",
       system_literacy_context,
@@ -185,7 +197,7 @@ export async function streamEchelonDirect(
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
+          ...OPENAI_REQUEST,
           messages: formattedMessages,
           stream: true,
         }),
@@ -257,5 +269,31 @@ export async function streamEchelonDirect(
 
     default:
       throw new Error(`Unsupported AI provider: ${provider}`);
+  }
+}
+
+/**
+ * Direct call first; the relay only when the network blocks the direct call.
+ * Ollama is direct-only — a cloud relay can't reach an operator's localhost.
+ */
+export async function streamEchelonWithFallback(
+  body: EchelonChatBody,
+  config: OperatorAIConfig = loadOperatorAIConfig()
+): Promise<Response> {
+  try {
+    return await streamEchelonDirect(body, config);
+  } catch (error) {
+    if (config.provider === "ollama") throw error;
+    console.warn("[ECHELON] Direct provider call blocked, falling back to relay:", error);
+    return fetch(getEdgeFunctionUrl("echelon-chat"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${ACTIVE_SUPABASE_PUBLISHABLE_KEY}`,
+        "x-ai-provider": config.provider,
+        "x-ai-key": config.apiKey,
+      },
+      body: JSON.stringify(body),
+    });
   }
 }

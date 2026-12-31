@@ -4,7 +4,7 @@
 // localStorage and every analysis call runs client-side against the provider
 // they chose. This module is the single home for that routing so engines like
 // phase-assessment and identity-unlock don't each carry their own copy.
-// (Streaming chat routes through the echelon-chat edge function instead.)
+// (Streaming chat lives in echelon-direct.ts instead.)
 
 
 import {
@@ -12,6 +12,7 @@ import {
   CLAUDE_OUTPUT_CONFIG,
   CLAUDE_THINKING_HEADROOM,
 } from "../../supabase/functions/_shared/claude.ts";
+import { OPENAI_REQUEST } from "../../supabase/functions/_shared/openai.ts";
 import { GEMINI_GENERATE_URL, geminiHeaders } from "../../supabase/functions/_shared/gemini.ts";
 export interface OperatorAIConfig {
   provider: string;
@@ -82,12 +83,11 @@ export async function callOperatorAI(
           "Authorization": `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
+          ...OPENAI_REQUEST,
           messages: [
             { role: "system", content: system },
             { role: "user", content: prompt },
           ],
-          ...(temperature !== undefined ? { temperature } : {}),
         }),
       });
 

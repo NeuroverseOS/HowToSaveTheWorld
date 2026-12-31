@@ -15,6 +15,7 @@ import { loadState, saveState, initializeState } from "@/lib/state-engine";
 import { resetEverything } from "@/lib/reset-state";
 import { OnboardingProgress } from "@/components/neuroverse/OnboardingProgress";
 import { CLAUDE_MODEL } from "../../supabase/functions/_shared/claude.ts";
+import { OPENAI_REQUEST } from "../../supabase/functions/_shared/openai.ts";
 import { GEMINI_GENERATE_URL, geminiHeaders } from "../../supabase/functions/_shared/gemini.ts";
 
 /**
@@ -180,8 +181,18 @@ export default function ActivateEchelon() {
           switch (provider) {
             case "openai":
               updateStep("connect", "inprogress", "Connecting to OpenAI...");
-              testResponse = await fetch("https://api.openai.com/v1/models", {
-                headers: { Authorization: `Bearer ${apiKey.trim()}` },
+              testResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${apiKey.trim()}`,
+                  "Content-Type": "application/json",
+                },
+                // A real one-word exchange: listing models succeeds even when
+                // the account has no credit or can't use this model.
+                body: JSON.stringify({
+                  ...OPENAI_REQUEST,
+                  messages: [{ role: "user", content: "Reply with: OK" }],
+                }),
               });
               isValid = testResponse.ok;
               if (!isValid) {
