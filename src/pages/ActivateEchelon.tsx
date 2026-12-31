@@ -14,6 +14,18 @@ import { Progress } from "@/components/ui/progress";
 import { loadState, saveState, initializeState } from "@/lib/state-engine";
 import { resetEverything } from "@/lib/reset-state";
 import { OnboardingProgress } from "@/components/neuroverse/OnboardingProgress";
+import { CLAUDE_MODEL } from "../../supabase/functions/_shared/claude.ts";
+import { GEMINI_GENERATE_URL, geminiHeaders } from "../../supabase/functions/_shared/gemini.ts";
+
+/**
+ * Providers say exactly what is wrong (invalid key, no credit, API not
+ * enabled, retired model) — pass it on to the operator instead of guessing.
+ */
+async function describeRejection(name: string, response: Response): Promise<string> {
+  const data = await response.json().catch(() => null);
+  console.error(`${name} validation failed:`, response.status, data);
+  return `${name} says: ${data?.error?.message ?? `HTTP ${response.status}`}`;
+}
 
 type AIProvider = "openai" | "anthropic" | "google" | "ollama";
 
@@ -160,6 +172,8 @@ export default function ActivateEchelon() {
         updateStep("connect", "inprogress", `Connecting to ${provider} API...`);
         await new Promise(resolve => setTimeout(resolve, 300));
 
+        let rejectionReason = "Invalid API key";
+
         try {
           let testResponse;
           
@@ -171,7 +185,7 @@ export default function ActivateEchelon() {
               });
               isValid = testResponse.ok;
               if (!isValid) {
-                console.error("OpenAI validation failed:", await testResponse.text());
+                rejectionReason = await describeRejection("OpenAI", testResponse);
                 updateStep("connect", "error", "Connection failed");
               } else {
                 updateStep("connect", "success", "Connected to OpenAI");
@@ -189,14 +203,14 @@ export default function ActivateEchelon() {
                   "content-type": "application/json",
                 },
                 body: JSON.stringify({
-                  model: "claude-sonnet-4-5",
-                  max_tokens: 1,
+                  model: CLAUDE_MODEL,
+                  max_tokens: 16,
                   messages: [{ role: "user", content: "test" }],
                 }),
               });
-              isValid = testResponse.status !== 401 && testResponse.status !== 403;
+              isValid = testResponse.ok;
               if (!isValid) {
-                console.error("Anthropic validation failed:", await testResponse.text());
+                rejectionReason = await describeRejection("Anthropic", testResponse);
                 updateStep("connect", "error", "Connection failed");
               } else {
                 updateStep("connect", "success", "Connected to Anthropic");
@@ -206,10 +220,10 @@ export default function ActivateEchelon() {
             case "google":
               updateStep("connect", "inprogress", "Connecting to Google AI...");
               testResponse = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.trim()}`,
+                GEMINI_GENERATE_URL,
                 {
                   method: "POST",
-                  headers: { "Content-Type": "application/json" },
+                  headers: geminiHeaders(apiKey),
                   body: JSON.stringify({
                     contents: [{ parts: [{ text: "test" }] }],
                   }),
@@ -217,20 +231,8 @@ export default function ActivateEchelon() {
               );
               isValid = testResponse.ok;
               if (!isValid) {
-                const errorData = await testResponse.json();
-                console.error("Google validation failed:", errorData);
-                
-                // If it's a 400 but key exists, it might just be API restrictions - allow it
-                if (testResponse.status === 400 && errorData.error?.message?.includes("API key")) {
-                  updateStep("connect", "success", "Connected (with warnings)");
-                  toast({
-                    title: "API Key Saved",
-                    description: "Note: Validation had warnings but key was saved. If issues persist, check API restrictions in Google Cloud Console.",
-                  });
-                  isValid = true;
-                } else {
-                  updateStep("connect", "error", "Connection failed");
-                }
+                rejectionReason = await describeRejection("Google", testResponse);
+                updateStep("connect", "error", "Connection failed");
               } else {
                 updateStep("connect", "success", "Connected to Google AI");
               }
@@ -267,7 +269,7 @@ export default function ActivateEchelon() {
 
         if (!isValid) {
           updateStep("save", "error", "Validation failed - not saving");
-          throw new Error("Invalid API key");
+          throw new Error(rejectionReason);
         }
 
         // Step 4: Save configuration
@@ -695,7 +697,7 @@ export default function ActivateEchelon() {
                       <CheckCircle2 className="h-5 w-5 text-neuro-cyan mt-0.5 flex-shrink-0" />
                       <div>
                         <p className="font-medium">3. Copy the key</p>
-                        <p className="text-muted-foreground">Copy it (it starts with "AIza").</p>
+                        <p className="text-muted-foreground">Copy it (it starts with "AQ." or "AIza").</p>
                       </div>
                     </div>
 
@@ -731,7 +733,7 @@ export default function ActivateEchelon() {
                   reveal={showApiKey}
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="AIza..."
+                  placeholder="AQ... or AIza..."
                   className="font-mono text-sm bg-input border-neuro-border pr-10"
                   onKeyDown={(e) => e.key === "Enter" && validateAndConnect()}
                 />

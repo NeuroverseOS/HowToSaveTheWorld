@@ -6,6 +6,13 @@
 // phase-assessment and identity-unlock don't each carry their own copy.
 // (Streaming chat routes through the echelon-chat edge function instead.)
 
+
+import {
+  CLAUDE_MODEL,
+  CLAUDE_OUTPUT_CONFIG,
+  CLAUDE_THINKING_HEADROOM,
+} from "../../supabase/functions/_shared/claude.ts";
+import { GEMINI_GENERATE_URL, geminiHeaders } from "../../supabase/functions/_shared/gemini.ts";
 export interface OperatorAIConfig {
   provider: string;
   apiKey: string;
@@ -99,24 +106,30 @@ export async function callOperatorAI(
           "anthropic-version": "2023-06-01",
         },
         body: JSON.stringify({
-          model: "claude-sonnet-4-5",
-          max_tokens: maxTokens,
+          model: CLAUDE_MODEL,
+          max_tokens: maxTokens + CLAUDE_THINKING_HEADROOM,
+          output_config: CLAUDE_OUTPUT_CONFIG,
           messages: [{ role: "user", content: prompt }],
           system,
         }),
       });
 
       const data = await response.json();
-      return data.content?.[0]?.text?.trim() || null;
+      // The first block can be thinking, so select the answer by type.
+      const text = data.content
+        ?.filter((block: { type: string }) => block.type === "text")
+        .map((block: { text: string }) => block.text)
+        .join("");
+      return text?.trim() || null;
     }
 
     if (provider === "google") {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        GEMINI_GENERATE_URL,
         {
           method: "POST",
           signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
+          headers: geminiHeaders(apiKey),
           body: JSON.stringify({
             contents: [
               {

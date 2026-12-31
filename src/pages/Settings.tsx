@@ -582,7 +582,7 @@ export default function Settings() {
     } else {
       // Save cloud provider settings
       localStorage.setItem("neuroverse_ai_provider", currentProvider);
-      localStorage.setItem("neuroverse_api_key", apiKey);
+      localStorage.setItem("neuroverse_api_key", apiKey.trim());
       localStorage.removeItem("neuroverse_ollama_endpoint");
       localStorage.removeItem("neuroverse_ollama_model");
       
@@ -1065,7 +1065,7 @@ export default function Settings() {
                         <CheckCircle2 className="h-5 w-5 text-neuro-cyan mt-0.5 flex-shrink-0" />
                         <div>
                           <p className="font-medium">3. Copy Key</p>
-                          <p className="text-muted-foreground">Key starts with "AIza..." - copy immediately</p>
+                          <p className="text-muted-foreground">Key starts with "AQ." or "AIza" - copy immediately</p>
                         </div>
                       </div>
                     </div>
@@ -1077,7 +1077,7 @@ export default function Settings() {
                         <ul className="list-disc list-inside space-y-1 mt-2">
                           <li>"API not enabled" → Enable Gemini API in Cloud Console</li>
                           <li>"Quota exceeded" → Check daily limits</li>
-                          <li>"Invalid key" → Verify key starts with "AIza..."</li>
+                          <li>"Invalid key" → Copy the whole key again, or create a new one in AI Studio</li>
                         </ul>
                       </AlertDescription>
                     </Alert>
@@ -1091,7 +1091,7 @@ export default function Settings() {
                   <SecretInput
                     id="google-key"
                     reveal={showApiKey}
-                    placeholder="AIza..."
+                    placeholder="AQ... or AIza..."
                     value={currentProvider === "google" ? apiKey : ""}
                     onChange={(e) => setApiKey(e.target.value)}
                     className="font-mono text-sm pr-10"
@@ -1112,7 +1112,7 @@ export default function Settings() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Get your API key from{" "}
-                  <a href="https://makersuite.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="text-neuro-cyan underline">
+                  <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="text-neuro-cyan underline">
                     Google AI Studio
                   </a>
                 </p>

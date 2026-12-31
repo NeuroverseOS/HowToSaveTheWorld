@@ -24,6 +24,8 @@ import {
   buildReengagePrompt,
   withAnthropicCaching,
 } from "../../supabase/functions/_shared/prompt-kernel.ts";
+import { GEMINI_STREAM_URL, geminiHeaders } from "../../supabase/functions/_shared/gemini.ts";
+import { CLAUDE_MODEL, CLAUDE_OUTPUT_CONFIG } from "../../supabase/functions/_shared/claude.ts";
 import { supabase } from "@/integrations/supabase/client";
 import { loadOperatorAIConfig, type OperatorAIConfig } from "./operator-ai";
 
@@ -214,8 +216,9 @@ export async function streamEchelonDirect(
           "anthropic-version": "2023-06-01",
         },
         body: JSON.stringify({
-          model: "claude-sonnet-4-5",
-          max_tokens: 4096,
+          model: CLAUDE_MODEL,
+          max_tokens: 16000,
+          output_config: CLAUDE_OUTPUT_CONFIG,
           messages: cached.messages,
           system: cached.system,
           stream: true,
@@ -225,10 +228,10 @@ export async function streamEchelonDirect(
 
     case "google":
       return fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${apiKey}`,
+        GEMINI_STREAM_URL,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: geminiHeaders(apiKey),
           body: JSON.stringify({
             contents: formattedMessages
               .filter((m) => m.role !== "system")

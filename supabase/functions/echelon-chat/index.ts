@@ -16,6 +16,8 @@ import {
   buildReengagePrompt,
   withAnthropicCaching,
 } from "../_shared/prompt-kernel.ts";
+import { GEMINI_STREAM_URL, geminiHeaders } from "../_shared/gemini.ts";
+import { CLAUDE_MODEL, CLAUDE_OUTPUT_CONFIG } from "../_shared/claude.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -344,8 +346,9 @@ Deno.serve(async (req) => {
             "anthropic-version": "2023-06-01",
           },
           body: JSON.stringify({
-            model: "claude-sonnet-4-5",
-            max_tokens: 4096,
+            model: CLAUDE_MODEL,
+            max_tokens: 16000,
+            output_config: CLAUDE_OUTPUT_CONFIG,
             messages: cachedAnthropic.messages,
             system: cachedAnthropic.system,
             stream: true,
@@ -356,10 +359,10 @@ Deno.serve(async (req) => {
 
       case "google":
         response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${aiKey}`,
+          GEMINI_STREAM_URL,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: geminiHeaders(aiKey),
             body: JSON.stringify({
               contents: formattedMessages
                 .filter((m) => m.role !== "system")
