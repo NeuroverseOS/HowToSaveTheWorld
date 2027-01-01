@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Browser AI test: How to Save the World</title>
+    <link rel="stylesheet" href="/src/browser-ai-test/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="tag">Prototype</p>
+        <h1>Echelon, running in your browser</h1>
+        <p>
+          One real mission, taught by a small free AI model on this computer. No key and no
+          account. The conversation never leaves this page and disappears when you close it.
+          Only the model file is kept, so you don't download it twice.
+        </p>
+      </header>
+
+      <section id="setup" aria-labelledby="setup-h">
+        <h2 id="setup-h">1. Choose a model</h2>
+        <p id="support" role="status">Checking this browser…</p>
+        <div id="models" role="radiogroup" aria-labelledby="setup-h"></div>
+        <div class="row">
+          <button id="load" class="primary" disabled>Download and start</button>
+          <button id="remove" hidden>Delete downloaded model</button>
+        </div>
+        <progress id="bar" max="1" value="0" hidden></progress>
+        <p id="progress" role="status"></p>
+      </section>
+
+      <section id="mission" hidden aria-labelledby="mission-h">
+        <h2 id="mission-h">2. Run the mission</h2>
+        <p id="stage" class="stage"></p>
+        <div id="chat" aria-live="polite"></div>
+        <form id="form">
+          <label class="sr" for="input">Your reply to Echelon</label>
+          <textarea id="input" rows="2" placeholder="Reply to Echelon…"></textarea>
+          <button id="send" class="primary">Send</button>
+          <button id="stop" type="button" hidden>Stop</button>
+        </form>
+        <div class="row">
+          <button id="next" type="button">Next stage</button>
+          <button id="restart" type="button">Restart mission</button>
+        </div>
+      </section>
+
+      <section id="results" hidden aria-labelledby="results-h">
+        <h2 id="results-h">3. Results on this computer</h2>
+        <dl id="stats"></dl>
+        <p>
+          While you read, check four things: does it stay in character, ask one question at a
+          time, stick to the current stage, and respond to what you actually said?
+        </p>
+        <button id="copy" type="button">Copy results</button>
+        <span id="copied" role="status"></span>
+      </section>
+    </main>
+    <script type="module" src="/src/browser-ai-test/main.ts"></script>
+  </body>
+</html>

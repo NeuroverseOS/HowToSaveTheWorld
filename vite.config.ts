@@ -47,6 +47,8 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
+        // The browser-AI prototype is large and separate from the app.
+        globIgnores: ["**/browser-ai*", "**/worker-*.js"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4 MB limit for service worker cache
         runtimeCaching: [
           {
@@ -64,6 +66,15 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ].filter(Boolean),
+  worker: { format: "es" },
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, "index.html"),
+        "browser-ai-test": path.resolve(__dirname, "browser-ai-test.html"),
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

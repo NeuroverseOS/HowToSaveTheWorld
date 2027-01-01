@@ -1,0 +1,31 @@
+:root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --line:#30363d; --text:#e6edf3; --dim:#9da7b3; --cyan:#39d0d8; --bad:#ff9b8f; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui,sans-serif; }
+main { max-width:760px; margin:0 auto; padding:32px 16px 64px; }
+h1 { font-size:1.75rem; line-height:1.2; margin:4px 0 8px; }
+h2 { font-size:1.1rem; margin:0 0 8px; }
+header p, section > p { color:var(--dim); margin:0 0 12px; }
+.tag { color:var(--cyan); font-size:.85rem; margin:0; }
+section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:16px; }
+#models label { display:flex; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; cursor:pointer; }
+#models label:has(:checked) { border-color:var(--cyan); }
+#models small { display:block; color:var(--dim); font-size:.875rem; }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+button { font:inherit; min-height:44px; padding:8px 16px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--text); cursor:pointer; }
+button.primary { background:var(--cyan); border-color:var(--cyan); color:#06262a; font-weight:600; }
+button:disabled { opacity:.45; cursor:default; }
+:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+progress { width:100%; margin-top:12px; accent-color:var(--cyan); }
+#progress { margin:8px 0 0; overflow-wrap:anywhere; }
+.bad { color:var(--bad) !important; }
+.stage { color:var(--cyan) !important; }
+#chat { display:grid; gap:10px; }
+.msg { white-space:pre-wrap; overflow-wrap:anywhere; padding:10px 12px; border-radius:8px; border:1px solid var(--line); margin-right:10%; }
+.msg.user { margin:0 0 0 10%; background:#12323a; }
+.msg .meta { display:block; margin-top:6px; color:var(--dim); font-size:.8rem; }
+form { display:flex; gap:8px; margin-top:12px; align-items:flex-end; }
+textarea { flex:1; min-width:0; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; resize:vertical; }
+dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 0 12px; }
+dt { color:var(--dim); } dd { margin:0; font-variant-numeric:tabular-nums; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+[hidden] { display:none !important; }
